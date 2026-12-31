@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>
+<link rel="manifest" href="/manifest.json">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard SNBT</title>
@@ -553,6 +554,9 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id=='theme')D
 if(!keys.every(k=>Array.isArray(n[k])&&n[k].every(x=>x&&/^\w+$/.test(x.id))))throw 0;
 keys.forEach(k=>{D[k]=how=='replace'?n[k]:[...new Map([...D[k],...n[k]].map(x=>[x.id,x])).values()]});msg='Data dipulihkan.'}catch(x){msg='File backup tidak valid. Data lama tidak diubah.'}}else return;save();render()});
 setInterval(tick,500);render();
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script>
 </body>
 </html>
