@@ -596,7 +596,7 @@ b.onclick=async()=>{
  if(user){if(confirm('Keluar dari akun '+user.email+'?'))await sb.auth.signOut();return}
  const d=document.createElement('dialog');d.style.cssText='border:0;border-radius:16px;padding:20px;width:min(90vw,320px);background:#fff;color:#111';
  d.innerHTML='<form method="dialog"><b>Simpan data ke cloud</b><p><input name="e" type="email" placeholder="Email" required style="color:#111"><p><input name="p" type="password" placeholder="Password (min. 6)" minlength="6" required style="color:#111"><p><button value="in">Masuk</button> <button value="up">Daftar</button> <button value="x" formnovalidate>Tutup</button></form>';
- document.body.append(d);d.showModal();
+ document.body.append(d);d.querySelector('form').addEventListener('submit',e=>e.stopPropagation());d.showModal();
  d.onclose=async()=>{const v=d.returnValue,f=d.querySelector('form'),c={email:f.e.value,password:f.p.value};d.remove();
   if(v!=='in'&&v!=='up')return;
   const {data,error}=v==='in'?await sb.auth.signInWithPassword(c):await sb.auth.signUp(c);
