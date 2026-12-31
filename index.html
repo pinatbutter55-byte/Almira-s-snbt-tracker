@@ -558,5 +558,55 @@ setInterval(tick,500);render();
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(()=>{
+const b=document.createElement('button');
+b.type='button';
+b.textContent='☁️ Masuk';
+const place=()=>{const r=document.querySelector('[data-x="pb"]');if(r&&b.nextElementSibling!==r)r.before(b)};
+new MutationObserver(place).observe(document.body,{childList:true,subtree:true});place();
+if(!window.supabase){b.textContent='☁️ Offline';return}
+const sb=supabase.createClient('https://bgupdmcrzaflxpbuprey.supabase.co','sb_publishable_jh0G5Z7tUvjKKufhc1AeAQ_KxRpOfyH');
+const M='snbt-sync';let user=null,busy=false;
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h+':'+s.length};
+const local=()=>localStorage.getItem(K);
+const meta=()=>{try{const m=JSON.parse(localStorage.getItem(M));return m&&m.u===user.id?m:null}catch(e){return null}};
+const mark=(at,s)=>localStorage.setItem(M,JSON.stringify({u:user.id,at,h:s?hash(s):''}));
+const filled=()=>Object.values(D).some(v=>Array.isArray(v)&&v.length)||!!local()&&Object.keys(D.cfg).some(k=>!['theme','flame','backup','saved'].includes(k));
+async function push(){const s=local()||JSON.stringify(D);
+ const {data,error}=await sb.from('tracker').upsert({user_id:user.id,data:JSON.parse(s),updated_at:new Date().toISOString()}).select('updated_at').single();
+ if(error)throw error;mark(data.updated_at,s)}
+async function pull(){const {data,error}=await sb.from('tracker').select('data,updated_at').eq('user_id',user.id).single();
+ if(error)throw error;
+ D=Object.assign(empty(),data.data);const s=JSON.stringify(D);localStorage.setItem(K,s);mark(data.updated_at,s);render()}
+async function sync(){if(!user||busy)return;busy=true;
+ try{const {data:r,error}=await sb.from('tracker').select('updated_at').eq('user_id',user.id).maybeSingle();
+  if(error)throw error;
+  const m=meta(),s=local(),changed=m?!!s&&hash(s)!==m.h:filled();
+  if(!r)await push();
+  else if(!m||r.updated_at!==m.at){
+   if(changed&&!confirm('Data di HP ini berbeda dengan data di cloud.\n\nOK = pakai data CLOUD\nBatal = pakai data PERANGKAT INI'))await push();
+   else await pull()}
+  else if(changed)await push();
+  b.textContent='☁️ ✓'}
+ catch(e){console.error(e);b.textContent='☁️ Gagal'}
+ busy=false}
+b.onclick=async()=>{
+ if(user){if(confirm('Keluar dari akun '+user.email+'?'))await sb.auth.signOut();return}
+ const d=document.createElement('dialog');d.style.cssText='border:0;border-radius:16px;padding:20px;width:min(90vw,320px);background:#fff;color:#111';
+ d.innerHTML='<form method="dialog"><b>Simpan data ke cloud</b><p><input name="e" type="email" placeholder="Email" required style="color:#111"><p><input name="p" type="password" placeholder="Password (min. 6)" minlength="6" required style="color:#111"><p><button value="in">Masuk</button> <button value="up">Daftar</button> <button value="x" formnovalidate>Tutup</button></form>';
+ document.body.append(d);d.showModal();
+ d.onclose=async()=>{const v=d.returnValue,f=d.querySelector('form'),c={email:f.e.value,password:f.p.value};d.remove();
+  if(v!=='in'&&v!=='up')return;
+  const {data,error}=v==='in'?await sb.auth.signInWithPassword(c):await sb.auth.signUp(c);
+  if(error)alert(error.message);else if(!data.session)alert('Cek emailmu, klik link konfirmasi, lalu tekan Masuk.')}};
+sb.auth.onAuthStateChange((_,se)=>{user=se?se.user:null;b.textContent=user?'☁️ …':'☁️ Masuk';setTimeout(sync,0)});
+setInterval(()=>{const m=user&&meta(),s=local();if(!m||s&&hash(s)!==m.h)sync()},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+addEventListener('online',sync);
+})();
+</script>
+<style>.top.top{display:flex;flex-wrap:wrap;gap:5px}.top.top h1{flex:0 0 100%}.top.top button{flex:1 1 auto;min-width:0;height:34px;margin:0;padding:0 5px;font-size:11px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}</style>
 </body>
 </html>
